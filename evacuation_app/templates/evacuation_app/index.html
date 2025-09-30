@@ -1,0 +1,348 @@
+{% extends 'evacuation_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Основные цвета Транснефть Восток */
+    :root {
+        --tnf-blue: #01589B;
+        --tnf-light-blue: #0055A5; /* Светло-синий */
+        --tnf-red: #E32627;        /* Акцентный красный */
+        --tnf-orange: #FF6600;     /* Оранжевый */
+        --tnf-gray: #E6E6E6#01589B;       /* Светло-серый */
+        --tnf-dark-gray: #333333;  /* Тёмно-серый */
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        font-family: 'PT Sans', Arial, sans-serif;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px 0;
+    }
+
+    .logo {
+        height: 100px;
+        margin-bottom: 15px;
+    }
+
+    h1, h2, h3 {
+        color: var(--tnf-blue);
+        font-weight: 700;
+    }
+
+    /* Карточки статистики */
+    .stats-container {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card h3 {
+        color: #000000; /* Черный цвет для заголовков */
+    }
+
+    .stat-card {
+        flex: 1;
+        background: white;
+        border-radius: 4px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        text-align: center;
+        border-top: 4px solid var(--tnf-blue);
+    }
+
+    .stat-card.warning {
+        border-top-color: var(--tnf-red);
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(204, 0, 0, 0.3); }
+        70% { box-shadow: 0 0 0 10px rgba(204, 0, 0, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(204, 0, 0, 0); }
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: bold;
+        margin-top: 10px;
+        color: #000000;
+    }
+
+    /* Фильтр */
+    .filter-container {
+        margin-bottom: 25px;
+    }
+
+    .filter-input {
+        width: 100%;
+        padding: 10px 15px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+
+    .filter-input:focus {
+        border-color: var(--tnf-blue);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 51, 102, 0.2);
+    }
+
+    /* Таблица */
+    .table-container {
+        background: white;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    th {
+        background-color: var(--tnf-blue);
+        color: white;
+        padding: 12px 15px;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    td {
+        padding: 12px 15px;
+        border-bottom: 1px solid var(--tnf-gray);
+        vertical-align: middle;
+    }
+
+    tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+
+    tr:hover {
+        background-color: #f0f0f0;
+    }
+
+    .unknown-cell {
+        background-color: rgba(204, 0, 0, 0.08);
+        color: var(--tnf-red);
+        font-weight: 600;
+    }
+
+    /* Список отделов без данных */
+    .missing-data {
+        background: white;
+        border-radius: 4px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+
+    .missing-data h3 {
+        margin-top: 0;
+        font-size: 18px;
+    }
+
+    .missing-data ul {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0 0;
+    }
+
+    .missing-data li {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--tnf-gray);
+    }
+
+    .missing-data li:last-child {
+        border-bottom: none;
+    }
+
+    .missing-data a {
+        color: #000000;
+        text-decoration: none;
+    }
+
+    .missing-data a:hover {
+        text-decoration: underline;
+    }
+
+    /* Кнопки */
+    .actions {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-primary {
+        background-color: var(--tnf-blue);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #002244;
+        transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+        background-color: #666;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background-color: #555;
+        transform: translateY(-1px);
+    }
+
+    .btn-warning {
+        background-color: var(--tnf-red);
+        color: white;
+    }
+
+    .btn-warning:hover {
+        background-color: #AA0000;
+        transform: translateY(-1px);
+    }
+
+    .btn i {
+        margin-right: 8px;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .stats-container {
+            flex-direction: column;
+        }
+
+        .actions {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+    }
+</style>
+
+<div class="container">
+    <header>
+        <img src="{% static 'evacuation_app/img/logo.jpg' %}" alt="Транснефть Восток" class="logo">
+        <h1>Учет эвакуации сотрудников</h1>
+    </header>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <h3>Всего по списку</h3>
+            <div class="stat-value">{{ total_on_list }}</div>
+        </div>
+        <div class="stat-card">
+            <h3>Эвакуировано</h3>
+            <div class="stat-value">{{ total_evacuated }}</div>
+        </div>
+        <div class="stat-card {% if total_unknown > 0 %}warning{% endif %}">
+            <h3>Местоположение неизвестно</h3>
+            <div class="stat-value">{{ total_unknown }}</div>
+        </div>
+    </div>
+
+    <div class="filter-container">
+        <input type="text" id="department-filter" placeholder="Поиск по отделам..." class="filter-input">
+    </div>
+
+    <div class="table-container">
+        <table id="departments-table">
+            <thead>
+                <tr>
+                    <th>Отдел</th>
+                    <th>По списку</th>
+                    <th>Эвакуировано</th>
+                    <th>Неизвестно</th>
+
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in data %}
+                <tr>
+                    <td>{{ item.department.name }}</td>
+                    <td>{{ item.on_list }}</td>
+                    <td>{{ item.evacuated }}</td>
+                    <td class="{% if item.unknown > 0 %}unknown-cell{% endif %}">
+                        {{ item.unknown }}
+                    </td>
+
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="missing-data">
+        <h3>Отделы без данных (<span>{{ missing_departments|length }}</span>):</h3>
+        <div>
+            {% if missing_departments %}
+                <ul>
+                    {% for dept in missing_departments %}
+                    <li>
+                        <a href="{% url 'evacuation_app:quick_entry' dept.id %}">{{ dept.name }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Все отделы предоставили данные</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="actions">
+        <a href="{% url 'evacuation_app:input' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle"></i> Внести данные
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // AJAX фильтрация таблицы
+    $(document).ready(function(){
+        $('#department-filter').on('input', function(){
+            const searchTerm = $(this).val().toLowerCase();
+            $('#departments-table tbody tr').each(function(){
+                const rowText = $(this).text().toLowerCase();
+                $(this).toggle(rowText.includes(searchTerm));
+            });
+        });
+    });
+
+    // Автообновление страницы каждые 10 секунд
+    setTimeout(function(){
+        window.location.reload();
+    }, 10000);
+</script>
+{% endblock %}

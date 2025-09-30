@@ -1,0 +1,51 @@
+{% extends 'evacuation_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; margin-bottom: 30px; padding: 20px 0; }
+    .logo { height: 100px; margin-bottom: 15px; }
+    .actions { display: flex; flex-direction: column; gap: 15px; }
+    .actions > * { width: 100%; }
+    .btn { padding: 14px 20px; border-radius: 6px; font-weight: 600; text-decoration: none; border: none; cursor: pointer; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+    .btn i { margin-right: 10px; }
+    .btn-primary { background-color: #01589B; color: white; }
+    .btn-primary:hover { background-color: #002244; }
+    .btn-warning { background-color: #E32627; color: white; }
+    .btn-warning:hover { background-color: #AA0000; }
+    .btn-secondary { background-color: #666; color: white; }
+    .btn-secondary:hover { background-color: #555; }
+    .card { background: white; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 24px; }
+    .card h3 { margin-top: 0; color: #01589B; }
+</style>
+
+<div class="container">
+    <header>
+        <img src="{% static 'evacuation_app/img/logo.jpg' %}" alt="Транснефть Восток" class="logo">
+        <h1>Панель управления</h1>
+    </header>
+
+    <div class="card">
+        <h3>Действия</h3>
+        <div class="actions">
+            <a href="{% url 'evacuation_app:department_list' %}" class="btn btn-primary">
+                <i class="fas fa-building"></i> Управление отделами
+            </a>
+
+            <form action="{% url 'evacuation_app:clear_data' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-warning" onclick="return confirm('Вы уверены, что хотите очистить все данные?')">
+                    <i class="fas fa-trash-alt"></i> Очистить все данные
+                </button>
+            </form>
+
+            <a href="{% url 'evacuation_app:index' %}" class="btn btn-secondary">
+                <i class="fas fa-home"></i> На главную
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

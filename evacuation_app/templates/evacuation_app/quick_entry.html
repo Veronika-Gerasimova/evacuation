@@ -1,0 +1,222 @@
+{% extends 'evacuation_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Основные цвета Транснефть Восток */
+    :root {
+        --tnf-blue: #01589B;
+        --tnf-light-blue: #0055A5; /* Светло-синий */
+        --tnf-red: #E32627;        /* Акцентный красный */
+        --tnf-orange: #FF6600;     /* Оранжевый */
+        --tnf-gray: #E6E6E6#01589B;       /* Светло-серый */
+        --tnf-dark-gray: #333333;  /* Тёмно-серый */
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px 0;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .logo {
+        height: 100px;
+        margin-bottom: 15px;
+    }
+
+    h1 {
+        color: var(--tnf-blue);
+        font-weight: 700;
+        font-size: 24px;
+        margin: 0;
+    }
+
+    /* Карточка формы */
+    .card {
+        background: white;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        border-top: 4px solid var(--tnf-blue);
+    }
+
+    .card-body {
+        padding: 30px;
+    }
+
+    /* Форма */
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: var(--tnf-blue);
+    }
+
+    .form-select, .form-control {
+        width: 100%;
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 16px;
+        transition: border-color 0.2s;
+    }
+
+    .form-select:focus, .form-control:focus {
+        border-color: var(--tnf-blue);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(0, 51, 102, 0.2);
+    }
+
+    /* Кнопки */
+    .btn {
+        padding: 10px 20px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    .btn-primary {
+        background-color: var(--tnf-blue);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #002244;
+        transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+        background-color: #666;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background-color: #555;
+        transform: translateY(-1px);
+    }
+
+    /* Поле "Неизвестно" */
+    #unknown {
+        background-color: rgba(204, 0, 0, 0.05);
+        color: var(--tnf-red);
+        font-weight: 600;
+    }
+
+    /* Группа кнопок */
+    .form-actions {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 30px;
+    }
+    }
+    .tnf-blue {
+        color: #01589B; /* Основной синий */
+    }
+
+    /* Адаптивность */
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 20px;
+        }
+
+        .form-actions {
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="container">
+    <header class="header">
+        <img src="{% static 'evacuation_app/img/logo.jpg' %}" alt="Транснефть Восток" class="logo">
+        <h1 class="tnf-blue">Ввод данных эвакуации</h1>
+    </header>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post" id="evacuation-form">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="department-select" class="form-label">Отдел:</label>
+                    <select name="department" id="department-select" class="form-select" required>
+                        <option value="">-- Выберите отдел --</option>
+                        {% for department in departments %}
+                            <option value="{{ department.id }}" {% if department.id == selected_dept %}selected{% endif %}>
+                                {{ department.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="listed" class="form-label">Количество по списку:</label>
+                    <input type="number" name="on_list" id="listed" min="0" class="form-control" required oninput="calculateUnknown()">
+                </div>
+
+                <div class="mb-3">
+                    <label for="evacuated" class="form-label">Эвакуировано:</label>
+                    <input type="number" name="evacuated" id="evacuated" min="0" class="form-control" required oninput="calculateUnknown()">
+                </div>
+
+                <div class="mb-3">
+                    <label for="unknown" class="form-label">Местоположение неизвестно:</label>
+                    <input type="number" name="unknown" id="unknown" min="0" class="form-control" readonly>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Сохранить
+                    </button>
+                    <a href="{% url 'evacuation_app:index' %}" class="btn btn-secondary">
+                        <i class="fas fa-home"></i> На главную
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Функция для расчета разницы
+    function calculateUnknown() {
+        const listed = parseInt(document.getElementById('listed').value) || 0;
+        const evacuated = parseInt(document.getElementById('evacuated').value) || 0;
+        const unknown = listed - evacuated;
+
+        document.getElementById('unknown').value = unknown > 0 ? unknown : 0;
+    }
+
+    // Автозаполнение данных при загрузке
+    document.addEventListener('DOMContentLoaded', function() {
+        // Если есть параметр dept_id в URL - выбираем соответствующий отдел
+        const urlParams = new URLSearchParams(window.location.search);
+        const deptId = urlParams.get('dept_id');
+
+        if (deptId) {
+            document.getElementById('department-select').value = deptId;
+        }
+
+        // Фокус на первом поле
+        document.getElementById('department-select').focus();
+    });
+</script>
+{% endblock %}
